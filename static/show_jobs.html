@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Available Jobs</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="container mt-5">
+
+    <h2 class="mb-4">Available Jobs</h2>
+
+    <!-- Location Filter -->
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <select class="form-select" id="locationFilter">
+                <option value="">Filter by Location</option>
+            </select>
+        </div>
+        <div class="col-md-6 d-flex align-items-end gap-2">
+            <button class="btn btn-primary" onclick="filterJobs()">Filter</button>
+       
+      
+            <button class="btn btn-secondary" onclick="resetFilter()">Reset</button>
+        
+            <button class="btn btn-secondary" onclick="goBack()">Back</button>
+        </div>
+    </div>
+
+    <!-- Jobs Table -->
+    <table class="table table-bordered table-striped">
+        <thead class="table-dark">
+            <tr>
+                <th>Title</th>
+                <th>Description</th>
+                <th>Company</th>
+                <th>Location</th>
+                <th>Type</th>
+                <th>Experience</th>
+                <th>Salary</th>
+                <th>Posted Date</th>
+                <th>Last Date</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="jobTableBody"></tbody>
+    </table>
+
+
+<script>
+
+let allJobs = [];
+const token = localStorage.getItem("token");
+
+
+// Load Jobs
+async function loadJobs() {
+
+    const response = await fetch("/jobs/all", {
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    });
+
+    allJobs = await response.json();
+
+    populateLocationFilter();
+    renderJobs(allJobs);
+}
+
+
+// Render Jobs in Table
+function renderJobs(jobs) {
+
+    const tableBody = document.getElementById("jobTableBody");
+    tableBody.innerHTML = "";
+
+    jobs.forEach(job => {
+
+        let actionHTML = "";
+
+        if (job.Action === "Apply") {
+            actionHTML = `<button class="btn btn-success btn-sm" onclick="applyJob(${job.JobId})">Apply</button>`;
+        }
+        else if (job.Action === "Applied") {
+            actionHTML = `<button class="btn btn-secondary btn-sm" disabled>Applied</button>`;
+        }
+        else {
+            actionHTML = `<span class="text-danger fw-bold">Expired</span>`;
+        }
+
+        tableBody.innerHTML += `
+            <tr>
+                <td>${job.JobTitle}</td>
+                <td>${job.JobDescription}</td>
+                <td>${job.CompanyName}</td>
+                <td>${job.Location}</td>
+                <td>${job.JobType}</td>
+                <td>${job.ExperienceReq} yrs</td>
+                <td>${job.Salary}</td>
+                <td>${job.PostedDate}</td>
+                <td>${job.LastDateToApply}</td>
+                <td>${actionHTML}</td>
+            </tr>
+        `;
+    });
+}
+
+
+// Apply Job
+async function applyJob(jobId) {
+
+    await fetch(`/jobs/apply/${jobId}`, {
+        method: "POST",
+        headers: {
+            "Authorization": "Bearer " + token
+        }
+    });
+
+    loadJobs();  // reload after applying
+}
+
+
+// Populate Location Dropdown
+function populateLocationFilter() {
+
+    const locationSet = new Set();
+
+    allJobs.forEach(job => {
+        locationSet.add(job.Location);
+    });
+
+    const filter = document.getElementById("locationFilter");
+    filter.innerHTML = `<option value="">Filter by Location</option>`;
+
+    locationSet.forEach(location => {
+        filter.innerHTML += `<option value="${location}">${location}</option>`;
+    });
+}
+
+
+// Filter Jobs by Location
+function filterJobs() {
+
+    const selectedLocation = document.getElementById("locationFilter").value;
+
+    if (selectedLocation === "") {
+        renderJobs(allJobs);
+        return;
+    }
+
+    const filtered = allJobs.filter(job => job.Location === selectedLocation);
+
+    renderJobs(filtered);
+}
+
+
+// Reset Filter
+function resetFilter() {
+    document.getElementById("locationFilter").value = "";
+    renderJobs(allJobs);
+}
+
+
+// Initial Load
+loadJobs();
+function goBack(){
+    window.history.back()
+}
+</script>
+
+</body>
+</html>

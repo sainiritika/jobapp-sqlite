@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        
+         <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+        </head>
+
+<body class="bg-light">
+
+<div class="container mt-5" style="max-width: 500px;">
+      <div class="card shadow p-4">
+            <h4 class="text-center mb-3" id="welcome"></h4>
+
+            <button id="viewprofile" class="btn btn-primary w-100">View Profile</button><br><br>
+           <button id="editprofile" class="btn btn-primary w-100">Edit Profile</button><br><br>
+            <button id="showjobs" class="btn btn-primary w-100">Show Jobs</button><br><br>
+            <button id="showmyapplications" class="btn btn-primary w-100">Show My Applications</button><br><br>
+             <button id="mystatus" class="btn btn-primary w-100">My Status</button><br><br>
+           <button id="changepassword" class="btn btn-primary w-100">Change Password</button><br><br>
+            <button onclick="logout()" class="btn btn-danger">Logout</button>
+            <pre id="output"></pre>
+      </div>
+</div>
+
+<script>
+    const token = localStorage.getItem("token");
+    const username = localStorage.getItem("user_name");
+const params = new URLSearchParams(window.location.search);
+const msg = params.get("msg");
+
+    if (!token) {
+        window.location.href = "/login.html";
+    }
+
+    document.getElementById("welcome").innerText =
+        "Welcome " + username;
+
+    document.getElementById("viewprofile").addEventListener("click", () => {
+        window.location.href = "/view_profile.html";
+    });
+   document.getElementById("editprofile").addEventListener("click", () => {
+        window.location.href = "/edit_profile.html";
+    });
+    document.getElementById("showjobs").addEventListener("click", () => {
+        window.location.href = "/show_jobs.html";
+    });
+    document.getElementById("showmyapplications").addEventListener("click", () => {
+        window.location.href = "/show_applications.html";
+    });
+    document.getElementById("mystatus").addEventListener("click", () => {
+        window.location.href = "/mystatus.html";
+    });
+    document.getElementById("changepassword").addEventListener("click", () => {
+        window.location.href = "/change_password.html";
+    });
+    function logout(){
+        localStorage.removeItem("token")
+        window.location.href="/login.html";
+    }
+   
+
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Posted Jobs</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="container mt-4">
+
+<h2>My Posted Jobs</h2>
+
+<button class="btn btn-primary mb-3" onclick="loadJobs()">
+    Show My Jobs
+</button>
+
+<!-- JOB SECTION -->
+<div id="jobSection"></div>
+
+<!-- APPLICATION SECTION -->
+<div id="applicationSection" class="mt-5"></div>
+<!-- EDIT JOB SECTION -->
+<div id="editSection" class="mt-5"></div>
+
+<script>
+
+const token = localStorage.getItem("token");
+
+
+// ======================
+// LOAD RECRUITER JOBS
+// ======================
+
+async function loadJobs() {
+
+    const response = await fetch(
+        "/recruiter/my-jobs",
+        { headers: { "Authorization": "Bearer " + token } }
+    );
+
+    const jobs = await response.json();
+
+    let html = `
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Title</th>
+                <th>Company</th>
+                <th>Applications</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+    `;
+
+    jobs.forEach(job => {
+        html += `
+        <tr>
+            <td>${job.JobTitle}</td>
+            <td>${job.CompanyName}</td>
+            <td>${job.application_count}</td>
+            <td>
+                <button class="btn btn-sm btn-info"
+                    onclick="viewApplications(${job.JobId})">
+                    View Applications
+                </button>
+
+                <button class="btn btn-sm btn-warning"
+                    onclick="editJob(${job.JobId})">
+                    Edit
+                </button>
+
+                <button class="btn btn-sm btn-danger"
+                    onclick="deleteJob(${job.JobId})">
+                    Delete
+                </button>
+            </td>
+        </tr>
+        `;
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("jobSection").innerHTML = html;
+}
+
+
+// ======================
+// EDIT JOB (GET DATA)
+// ======================
+
+async function editJob(jobId) {
+
+    const response = await fetch(
+        `/recruiter/job/${jobId}`,
+        {
+            headers: { "Authorization": "Bearer " + token }
+        }
+    );
+
+    const job = await response.json();
+
+    let html = `
+        <h4>Edit Job</h4>
+
+        <input type="text" id="editTitle"
+            class="form-control mb-2"
+            value="${job.JobTitle}"
+            placeholder="Job Title">
+
+        <input type="text" id="editCompany"
+            class="form-control mb-2"
+            value="${job.CompanyName}"
+            placeholder="Company Name">
+
+        <input type="text" id="editLocation"
+            class="form-control mb-2"
+            value="${job.Location}"
+            placeholder="Location">
+
+        <input type="text" id="editSalary"
+            class="form-control mb-2"
+            value="${job.Salary}"
+            placeholder="Salary">
+
+        <input type="text" id="editDescription"
+            class="form-control mb-2"
+            value="${job.JobDescription}"
+            placeholder="Job Description">
+
+        <button class="btn btn-success"
+            onclick="updateJob(${job.JobId})">
+            Update Job
+        </button>
+    `;
+
+    document.getElementById("editSection").innerHTML = html;
+}
+
+
+// ======================
+// UPDATE JOB (PUT)
+// ======================
+
+async function updateJob(jobId) {
+
+    const updatedData = {
+        JobTitle: document.getElementById("editTitle").value,
+        
+        CompanyName: document.getElementById("editCompany").value,
+        Location: document.getElementById("editLocation").value,
+        Salary: document.getElementById("editSalary").value,
+        JobDescription:document.getElementById("editDescription").value
+    };
+
+    await fetch(`/recruiter/update-job/${jobId}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify(updatedData)
+    });
+
+    alert("Job Updated Successfully");
+
+    document.getElementById("editSection").innerHTML = "";
+    loadJobs();
+}
+
+
+// ======================
+// DELETE JOB
+// ======================
+
+async function deleteJob(jobId) {
+
+    if(!confirm("Are you sure?")) return;
+
+    await fetch(
+        `/recruiter/delete-job/${jobId}`,
+        {
+            method: "DELETE",
+            headers: { "Authorization": "Bearer " + token }
+        }
+    );
+
+    loadJobs();
+}
+
+
+// ======================
+// VIEW APPLICATIONS
+// ======================
+
+async function viewApplications(jobId) {
+
+    const response = await fetch(
+        `/recruiter/applications/${jobId}`,
+        { headers: { "Authorization": "Bearer " + token } }
+    );
+
+    const applications = await response.json();
+
+    let html = `
+    <h4>Applications</h4>
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Candidate</th>
+                <th>Email</th>
+                <th>Applied On</th>
+                <th>Resume</th>
+                <th>Status</th>
+                <th>Change Status</th>
+            </tr>
+        </thead>
+        <tbody>
+    `;
+
+    applications.forEach(app => {
+        html += `
+        <tr>
+            <td>${app.CandidateName}</td>
+            <td>${app.Email}</td>
+            <td>${app.AppliedDate}</td>
+            <td>
+                <a href="/${app.ResumePath}" target="_blank"
+                    class="btn btn-sm btn-secondary">
+                    View Resume
+                </a>
+            </td>
+            <td>${app.Status}</td>
+            <td>
+                <select class="form-select form-select-sm"
+                    onchange="updateStatus(${app.ApplicationId}, this.value)">
+                    <option value="">Change</option>
+                    <option value="Under Review">Under Review</option>
+                    <option value="Shortlisted">Shortlisted</option>
+                    <option value="Rejected">Rejected</option>
+                    <option value="Interview Scheduled">Interview Scheduled</option>
+                </select>
+            </td>
+        </tr>
+        `;
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("applicationSection").innerHTML = html;
+}
+
+
+// ======================
+// UPDATE STATUS
+// ======================
+
+async function updateStatus(applicationId, status) {
+
+    if(!status) return;
+
+    await fetch(
+        `/recruiter/application/status/${applicationId}?new_status=${status}`,
+        {
+            method: "PUT",
+            headers: { "Authorization": "Bearer " + token }
+        }
+    );
+
+    alert("Status Updated");
+}
+
+</script>
+
+</body>
+</html>

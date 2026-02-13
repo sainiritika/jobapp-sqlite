@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Edit Profile</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+<div class="container mt-5">
+  <div class="card p-4 shadow">
+    <h4 class="text-center mb-3">Edit Profile</h4>
+
+    <form id="profileForm" enctype="multipart/form-data">
+        <label>User Name </label>
+      <input class="form-control mb-3" id="username" placeholder="Username">
+      <label>Email</label>
+      <input class="form-control mb-3" id="email" placeholder="Email">
+      <label>Role</label>
+      <input class="form-control mb-3" id="role" placeholder="Role">
+
+      <div id="resumesection" class="mb-3">
+        <label>Old Resume </label><br>
+        <a id="resumeLink" target="_blank">View Resume</a>
+      
+
+      <input type="file" class="form-control mb-3">
+    </div>
+      <button class="btn btn-success">Update</button>
+      <button type="button" class="btn btn-secondary flex-fill" onclick="goBack()">Back</button>
+    </form>
+  </div>
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+
+// Load profile
+fetch("user/profile/me", {
+  headers: { "Authorization": `Bearer ${token}` }
+})
+.then(res => res.json())
+.then(data => {
+  username.value = data.username;
+  email.value = data.email;
+  role.value = data.role;
+  if (data.role==="Recruiter"){
+    document.getElementById("resumesection").style.display="none";
+  }
+  if (data.role==="Candidate" && data.resume_url) {
+    resumeLink.href = data.resume_url;
+    resumeLink.innerText = "View Resume";
+  }
+});
+
+// Update profile
+profileForm.addEventListener("submit", e => {
+  e.preventDefault();
+
+  const formData = new FormData();
+  formData.append("username", username.value);
+  formData.append("email", email.value);
+  formData.append("role", role.value);
+  const resumesection=document.getElementById("resumesection");
+  const file = document.querySelector("input[type=file]").files[0];
+  if(resumesection.style.display!=="none" && file)
+  {
+     formData.append("resume", file);
+  }
+    
+
+  fetch("user/profile/update", {
+    method: "POST",
+    headers: { "Authorization": `Bearer ${token}` },
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => alert(data.message));
+});
+function goBack() {
+    window.history.back();
+}
+     
+</script>
+</body>
+</html>

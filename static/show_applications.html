@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Applications</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="container mt-4">
+
+<h2>My Applications</h2>
+<!--
+<button class="btn btn-primary mb-3" onclick="loadJobs()">
+    Show My Jobs
+</button>
+-->
+<!-- FILTER SECTION -->
+<div class="row mb-3">
+    <div class="col-md-4">
+        <select id="statusFilter" class="form-select">
+            <option value="">All Status</option>
+            <option value="Under Review">Under Review</option>
+            <option value="Shortlisted">Shortlisted</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Interview Scheduled">Interview Scheduled</option>
+        </select>
+    </div>
+    <div class="col-md-6 d-flex align-items-end gap-2">
+            <button class="btn btn-primary" onclick="applyFilter()">Filter</button>
+       
+      
+            <button class="btn btn-secondary" onclick="resetFilter()">Reset</button>
+        
+            <button class="btn btn-secondary" onclick="goBack()">Back</button>
+        </div>
+
+</div>
+
+<div id="jobSection"></div>
+
+<script>
+
+const token = localStorage.getItem("token");
+let applications = [];  // ✅ Global variable
+loadJobs()
+async function loadJobs() {
+
+    const response = await fetch(
+        "/candidate/my-jobs",
+        { headers: { "Authorization": "Bearer " + token } }
+    );
+
+    applications = await response.json();  // store globally
+
+    displayJobs(applications);
+}
+
+function displayJobs(data) {
+
+    let html = `
+    <table class="table table-bordered">
+        <thead class="table-dark">
+            <tr>
+                <th>Job Title</th>
+                <th>Company</th>
+                <th>Location</th>
+                <th>Applied Date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+    `;
+
+    data.forEach(app => {
+        html += `
+        <tr>
+            <td>${app.JobTitle}</td>
+            <td>${app.CompanyName}</td>
+            <td>${app.Location}</td>
+            <td>${app.AppliedDate}</td>
+            <td>${app.Status}</td>
+        </tr>
+        `;
+    });
+
+    html += "</tbody></table>";
+
+    document.getElementById("jobSection").innerHTML = html;
+}
+
+function applyFilter() {
+
+    const status = document.getElementById("statusFilter").value;
+
+    if (status === "") {
+        displayJobs(applications);
+    } else {
+        const filtered = applications.filter(app => app.Status === status);
+        displayJobs(filtered);
+    }
+}
+
+function resetFilter() {
+
+    document.getElementById("statusFilter").value = "";
+    displayJobs(applications);
+}
+function goBack(){
+    window.history.back()
+}
+</script>
+
+</body>
+</html>
